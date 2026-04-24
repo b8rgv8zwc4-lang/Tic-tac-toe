@@ -1,0 +1,796 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@300;400;600&display=swap');
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: #080c14;
+    font-family: 'Rajdhani', sans-serif;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    color: #e0eaff;
+  }
+
+  .stars {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+  }
+  .star {
+    position: absolute;
+    border-radius: 50%;
+    background: #fff;
+    animation: twinkle var(--d, 3s) infinite alternate;
+    opacity: var(--o, 0.4);
+  }
+  @keyframes twinkle { from { opacity: var(--o); } to { opacity: calc(var(--o) * 0.2); } }
+
+  .nebula {
+    position: fixed;
+    border-radius: 50%;
+    filter: blur(80px);
+    z-index: 0;
+    pointer-events: none;
+    animation: drift 12s ease-in-out infinite alternate;
+  }
+  @keyframes drift { from { transform: translate(0,0); } to { transform: translate(30px, -20px); } }
+
+  .wrap {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 24px;
+    padding: 32px 24px;
+    width: 100%;
+    max-width: 520px;
+  }
+
+  h1 {
+    font-family: 'Orbitron', monospace;
+    font-size: 22px;
+    font-weight: 900;
+    letter-spacing: 6px;
+    text-transform: uppercase;
+    background: linear-gradient(135deg, #4af0c8 0%, #6b7fff 50%, #d47aff 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    text-shadow: none;
+    filter: drop-shadow(0 0 18px rgba(100,130,255,0.5));
+    animation: titlePulse 4s ease-in-out infinite;
+  }
+  @keyframes titlePulse {
+    0%, 100% { filter: drop-shadow(0 0 18px rgba(100,130,255,0.5)); }
+    50% { filter: drop-shadow(0 0 32px rgba(100,130,255,0.9)); }
+  }
+
+  .subtitle {
+    font-size: 12px;
+    letter-spacing: 4px;
+    color: #4af0c8;
+    text-transform: uppercase;
+    margin-top: -18px;
+    opacity: 0.7;
+  }
+
+  .mode-row {
+    display: flex;
+    gap: 12px;
+    background: rgba(255,255,255,0.04);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 12px;
+    padding: 6px;
+    width: 100%;
+    justify-content: center;
+  }
+  .mode-btn {
+    flex: 1;
+    padding: 8px 12px;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 1px;
+    transition: all 0.25s;
+    background: transparent;
+    color: rgba(255,255,255,0.4);
+  }
+  .mode-btn.active {
+    background: rgba(107, 127, 255, 0.25);
+    color: #6b7fff;
+    box-shadow: 0 0 16px rgba(107,127,255,0.3), inset 0 0 12px rgba(107,127,255,0.1);
+  }
+
+  .scores {
+    display: flex;
+    gap: 16px;
+    width: 100%;
+  }
+  .score-card {
+    flex: 1;
+    padding: 14px;
+    border-radius: 14px;
+    text-align: center;
+    border: 1px solid rgba(255,255,255,0.06);
+    transition: all 0.3s;
+    position: relative;
+    overflow: hidden;
+  }
+  .score-card::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+  .score-card.x-card { background: rgba(74, 240, 200, 0.04); }
+  .score-card.x-card::before { background: radial-gradient(circle at 50% 0%, rgba(74,240,200,0.15), transparent 70%); }
+  .score-card.o-card { background: rgba(212, 122, 255, 0.04); }
+  .score-card.o-card::before { background: radial-gradient(circle at 50% 0%, rgba(212,122,255,0.15), transparent 70%); }
+  .score-card.draw-card { background: rgba(107, 127, 255, 0.04); }
+  .score-card.draw-card::before { background: radial-gradient(circle at 50% 0%, rgba(107,127,255,0.15), transparent 70%); }
+  .score-card.active-turn::before { opacity: 1; }
+  .score-label {
+    font-size: 11px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: rgba(255,255,255,0.35);
+    margin-bottom: 4px;
+  }
+  .score-player {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 2px;
+    margin-bottom: 6px;
+  }
+  .score-card.x-card .score-player { color: #4af0c8; }
+  .score-card.o-card .score-player { color: #d47aff; }
+  .score-card.draw-card .score-player { color: #6b7fff; }
+  .score-num {
+    font-family: 'Orbitron', monospace;
+    font-size: 28px;
+    font-weight: 700;
+    transition: transform 0.2s;
+  }
+  .score-card.x-card .score-num { color: #4af0c8; }
+  .score-card.o-card .score-num { color: #d47aff; }
+  .score-card.draw-card .score-num { color: #6b7fff; }
+  .score-num.bump { animation: bump 0.3s ease; }
+  @keyframes bump { 0% { transform: scale(1); } 50% { transform: scale(1.4); } 100% { transform: scale(1); } }
+
+  .status-bar {
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: 2px;
+    height: 24px;
+    text-align: center;
+    color: rgba(255,255,255,0.6);
+    transition: color 0.3s;
+  }
+  .status-bar .x-color { color: #4af0c8; }
+  .status-bar .o-color { color: #d47aff; }
+  .status-bar .win-text { animation: winPulse 0.6s ease; }
+  @keyframes winPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.1); } }
+
+  .board-wrap {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 1;
+    max-width: 380px;
+  }
+
+  .board-glow {
+    position: absolute;
+    inset: -20px;
+    border-radius: 28px;
+    background: radial-gradient(ellipse at center, rgba(107,127,255,0.08) 0%, transparent 70%);
+    animation: glowPulse 3s ease-in-out infinite alternate;
+    pointer-events: none;
+  }
+  @keyframes glowPulse { from { opacity: 0.5; } to { opacity: 1; } }
+
+  .board {
+    width: 100%;
+    height: 100%;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    grid-template-rows: repeat(3, 1fr);
+    gap: 10px;
+    position: relative;
+    z-index: 1;
+  }
+
+  .cell {
+    border-radius: 16px;
+    background: rgba(255,255,255,0.03);
+    border: 1px solid rgba(255,255,255,0.07);
+    cursor: pointer;
+    position: relative;
+    overflow: hidden;
+    transition: background 0.2s, border-color 0.2s, transform 0.15s;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .cell::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 16px;
+    opacity: 0;
+    transition: opacity 0.2s;
+  }
+  .cell:hover:not(.filled)::before {
+    background: rgba(107,127,255,0.07);
+    opacity: 1;
+  }
+  .cell:hover:not(.filled) {
+    border-color: rgba(107,127,255,0.25);
+    transform: scale(1.02);
+  }
+  .cell.filled { cursor: default; }
+  .cell.winning {
+    background: rgba(255,255,255,0.06);
+    animation: winCellPulse 1s ease-in-out infinite alternate;
+  }
+  .cell.x-cell.winning { border-color: rgba(74,240,200,0.6); background: rgba(74,240,200,0.07); }
+  .cell.o-cell.winning { border-color: rgba(212,122,255,0.6); background: rgba(212,122,255,0.07); }
+  @keyframes winCellPulse { from { box-shadow: 0 0 0 rgba(255,255,255,0); } to { box-shadow: 0 0 20px rgba(255,255,255,0.15); } }
+
+  .cell svg { width: 55%; height: 55%; }
+
+  .x-svg { animation: drawX 0.3s ease forwards; stroke-dasharray: 100; stroke-dashoffset: 100; }
+  @keyframes drawX { to { stroke-dashoffset: 0; } }
+
+  .o-svg { animation: drawO 0.35s ease forwards; stroke-dasharray: 180; stroke-dashoffset: 180; }
+  @keyframes drawO { to { stroke-dashoffset: 0; } }
+
+  .ripple {
+    position: absolute;
+    border-radius: 50%;
+    transform: scale(0);
+    animation: rippleAnim 0.5s ease-out forwards;
+    pointer-events: none;
+  }
+  .ripple.x-ripple { background: rgba(74,240,200,0.2); }
+  .ripple.o-ripple { background: rgba(212,122,255,0.2); }
+  @keyframes rippleAnim { to { transform: scale(4); opacity: 0; } }
+
+  .win-line {
+    position: absolute;
+    pointer-events: none;
+    z-index: 10;
+    transition: opacity 0.5s;
+  }
+
+  .action-row {
+    display: flex;
+    gap: 12px;
+    width: 100%;
+  }
+  .btn {
+    flex: 1;
+    padding: 12px;
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 10px;
+    background: rgba(255,255,255,0.04);
+    color: rgba(255,255,255,0.6);
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: all 0.25s;
+  }
+  .btn:hover {
+    background: rgba(107,127,255,0.12);
+    border-color: rgba(107,127,255,0.35);
+    color: #6b7fff;
+    transform: translateY(-1px);
+  }
+  .btn.primary {
+    background: rgba(107,127,255,0.15);
+    border-color: rgba(107,127,255,0.4);
+    color: #6b7fff;
+  }
+  .btn.primary:hover {
+    background: rgba(107,127,255,0.28);
+    box-shadow: 0 0 20px rgba(107,127,255,0.25);
+  }
+
+  .difficulty-row {
+    display: flex;
+    gap: 8px;
+    width: 100%;
+  }
+  .diff-btn {
+    flex: 1;
+    padding: 7px;
+    border: 1px solid rgba(255,255,255,0.07);
+    border-radius: 8px;
+    background: transparent;
+    color: rgba(255,255,255,0.3);
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .diff-btn.active {
+    border-color: rgba(212,122,255,0.5);
+    color: #d47aff;
+    background: rgba(212,122,255,0.1);
+  }
+
+  .particles-layer {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 100;
+  }
+  .particle {
+    position: absolute;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    animation: particleFly var(--dur) ease-out forwards;
+  }
+  @keyframes particleFly {
+    0% { transform: translate(0, 0) scale(1); opacity: 1; }
+    100% { transform: translate(var(--tx), var(--ty)) scale(0); opacity: 0; }
+  }
+
+  .turn-indicator {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    display: inline-block;
+    margin-right: 8px;
+    vertical-align: middle;
+    animation: indicatorPulse 1s ease-in-out infinite;
+  }
+  .x-indicator { background: #4af0c8; box-shadow: 0 0 8px #4af0c8; }
+  .o-indicator { background: #d47aff; box-shadow: 0 0 8px #d47aff; }
+  @keyframes indicatorPulse { 0%, 100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.5); opacity: 0.6; } }
+
+  .overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(8,12,20,0.85);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 200;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.4s;
+    backdrop-filter: blur(4px);
+  }
+  .overlay.visible { opacity: 1; pointer-events: all; }
+  .result-card {
+    text-align: center;
+    padding: 48px 40px;
+    border-radius: 24px;
+    background: rgba(15,20,35,0.95);
+    border: 1px solid rgba(255,255,255,0.1);
+    max-width: 300px;
+    transform: scale(0.8);
+    transition: transform 0.4s cubic-bezier(0.34,1.56,0.64,1);
+    box-shadow: 0 0 60px rgba(0,0,0,0.6);
+  }
+  .overlay.visible .result-card { transform: scale(1); }
+  .result-icon {
+    font-size: 64px;
+    margin-bottom: 16px;
+    display: block;
+    animation: iconBounce 0.6s cubic-bezier(0.34,1.56,0.64,1) 0.2s both;
+  }
+  @keyframes iconBounce { from { transform: scale(0) rotate(-30deg); } to { transform: scale(1) rotate(0deg); } }
+  .result-title {
+    font-family: 'Orbitron', monospace;
+    font-size: 20px;
+    font-weight: 900;
+    letter-spacing: 3px;
+    margin-bottom: 8px;
+  }
+  .result-sub {
+    font-size: 13px;
+    letter-spacing: 2px;
+    color: rgba(255,255,255,0.4);
+    margin-bottom: 28px;
+    text-transform: uppercase;
+  }
+  .result-btn {
+    padding: 12px 32px;
+    border-radius: 10px;
+    border: none;
+    font-family: 'Rajdhani', sans-serif;
+    font-size: 14px;
+    font-weight: 700;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    cursor: pointer;
+    background: linear-gradient(135deg, #4af0c8, #6b7fff);
+    color: #080c14;
+    transition: all 0.25s;
+    box-shadow: 0 0 24px rgba(107,127,255,0.35);
+  }
+  .result-btn:hover { transform: scale(1.05); box-shadow: 0 0 36px rgba(107,127,255,0.55); }
+
+  #thinking-dot {
+    display: none;
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: #d47aff;
+    box-shadow: 0 0 8px #d47aff;
+    animation: thinkBlink 0.6s infinite alternate;
+    margin: 0 auto;
+  }
+  @keyframes thinkBlink { from { opacity: 1; } to { opacity: 0.2; transform: scale(0.7); } }
+</style>
+</head>
+<body>
+
+<div class="stars" id="stars"></div>
+<div class="nebula" style="width:400px;height:400px;background:rgba(107,127,255,0.06);top:-100px;left:-100px;"></div>
+<div class="nebula" style="width:300px;height:300px;background:rgba(212,122,255,0.05);bottom:-80px;right:-80px;animation-delay:-6s;"></div>
+<div class="particles-layer" id="particles"></div>
+
+<div class="wrap">
+  <div>
+    <h1>КРЕСТИКИ</h1>
+    <div class="subtitle">НОЛИКИ · X · O</div>
+  </div>
+
+  <div class="mode-row">
+    <button class="mode-btn active" onclick="setMode('pvp')">⚔ Два игрока</button>
+    <button class="mode-btn" onclick="setMode('ai')">🤖 Против ИИ</button>
+  </div>
+
+  <div class="difficulty-row" id="diffRow" style="display:none;">
+    <button class="diff-btn active" onclick="setDiff('easy')">Легко</button>
+    <button class="diff-btn" onclick="setDiff('medium')">Нормально</button>
+    <button class="diff-btn" onclick="setDiff('hard')">Сложно</button>
+  </div>
+
+  <div class="scores">
+    <div class="score-card x-card active-turn" id="scoreX">
+      <div class="score-label">Игрок 1</div>
+      <div class="score-player">X</div>
+      <div class="score-num" id="numX">0</div>
+    </div>
+    <div class="score-card draw-card" id="scoreDraw">
+      <div class="score-label">Ничья</div>
+      <div class="score-player">—</div>
+      <div class="score-num" id="numDraw">0</div>
+    </div>
+    <div class="score-card o-card" id="scoreO">
+      <div class="score-label" id="labelO">Игрок 2</div>
+      <div class="score-player">O</div>
+      <div class="score-num" id="numO">0</div>
+    </div>
+  </div>
+
+  <div class="status-bar" id="status">
+    <span class="turn-indicator x-indicator"></span><span class="x-color">Ход Игрока X</span>
+  </div>
+  <div id="thinking-dot"></div>
+
+  <div class="board-wrap">
+    <div class="board-glow"></div>
+    <div class="board" id="board"></div>
+  </div>
+
+  <div class="action-row">
+    <button class="btn" onclick="resetScores()">Сбросить счёт</button>
+    <button class="btn primary" onclick="newGame()">Новая игра</button>
+  </div>
+</div>
+
+<div class="overlay" id="overlay">
+  <div class="result-card">
+    <span class="result-icon" id="resultIcon">🏆</span>
+    <div class="result-title" id="resultTitle">Победа!</div>
+    <div class="result-sub" id="resultSub">X победил!</div>
+    <button class="result-btn" onclick="closeOverlay()">Ещё раз</button>
+  </div>
+</div>
+
+<script>
+// Stars
+const starsEl = document.getElementById('stars');
+for (let i = 0; i < 120; i++) {
+  const s = document.createElement('div');
+  s.className = 'star';
+  const size = Math.random() * 2.5 + 0.5;
+  s.style.cssText = `width:${size}px;height:${size}px;top:${Math.random()*100}%;left:${Math.random()*100}%;--d:${Math.random()*4+2}s;--o:${Math.random()*0.6+0.1};animation-delay:${Math.random()*4}s`;
+  starsEl.appendChild(s);
+}
+
+let board = Array(9).fill(null);
+let currentPlayer = 'X';
+let gameActive = true;
+let mode = 'pvp';
+let difficulty = 'easy';
+let scores = { X: 0, O: 0, Draw: 0 };
+
+const winCombos = [
+  [0,1,2],[3,4,5],[6,7,8],
+  [0,3,6],[1,4,7],[2,5,8],
+  [0,4,8],[2,4,6]
+];
+
+function setMode(m) {
+  mode = m;
+  document.querySelectorAll('.mode-btn').forEach((b,i) => b.classList.toggle('active', (i===0&&m==='pvp')||(i===1&&m==='ai')));
+  document.getElementById('diffRow').style.display = m === 'ai' ? 'flex' : 'none';
+  document.getElementById('labelO').textContent = m === 'ai' ? 'ИИ' : 'Игрок 2';
+  newGame();
+}
+
+function setDiff(d) {
+  difficulty = d;
+  document.querySelectorAll('.diff-btn').forEach(b => b.classList.remove('active'));
+  event.target.classList.add('active');
+  newGame();
+}
+
+function newGame() {
+  board = Array(9).fill(null);
+  currentPlayer = 'X';
+  gameActive = true;
+  document.getElementById('overlay').classList.remove('visible');
+  renderBoard();
+  updateStatus();
+  updateTurnIndicator();
+}
+
+function resetScores() {
+  scores = { X: 0, O: 0, Draw: 0 };
+  updateScoreDisplay();
+}
+
+function renderBoard() {
+  const boardEl = document.getElementById('board');
+  boardEl.innerHTML = '';
+  board.forEach((val, i) => {
+    const cell = document.createElement('div');
+    cell.className = 'cell' + (val ? ' filled ' + val.toLowerCase() + '-cell' : '');
+    cell.dataset.i = i;
+    cell.onclick = () => handleClick(i);
+
+    if (val === 'X') {
+      cell.innerHTML = `<svg viewBox="0 0 40 40" fill="none"><line class="x-svg" x1="8" y1="8" x2="32" y2="32" stroke="#4af0c8" stroke-width="3.5" stroke-linecap="round"/><line class="x-svg" x1="32" y1="8" x2="8" y2="32" stroke="#4af0c8" stroke-width="3.5" stroke-linecap="round" style="animation-delay:0.1s"/></svg>`;
+    } else if (val === 'O') {
+      cell.innerHTML = `<svg viewBox="0 0 40 40" fill="none"><circle class="o-svg" cx="20" cy="20" r="12" stroke="#d47aff" stroke-width="3.5" stroke-linecap="round"/></svg>`;
+    }
+
+    boardEl.appendChild(cell);
+  });
+}
+
+function handleClick(i) {
+  if (!gameActive || board[i] || (mode === 'ai' && currentPlayer === 'O')) return;
+  makeMove(i);
+  if (gameActive && mode === 'ai' && currentPlayer === 'O') {
+    document.getElementById('thinking-dot').style.display = 'block';
+    updateStatus('thinking');
+    setTimeout(() => {
+      document.getElementById('thinking-dot').style.display = 'none';
+      const aiMove = getAIMove();
+      if (aiMove !== -1) makeMove(aiMove);
+    }, 300 + Math.random() * 400);
+  }
+}
+
+function makeMove(i) {
+  board[i] = currentPlayer;
+  renderBoard();
+  addRipple(i);
+
+  const winner = checkWinner();
+  if (winner) {
+    highlightWin(winner.combo, currentPlayer);
+    setTimeout(() => showResult('win', currentPlayer), 700);
+    scores[currentPlayer]++;
+    updateScoreDisplay(currentPlayer);
+    gameActive = false;
+    return;
+  }
+  if (board.every(c => c)) {
+    setTimeout(() => showResult('draw'), 500);
+    scores.Draw++;
+    updateScoreDisplay('Draw');
+    gameActive = false;
+    return;
+  }
+  currentPlayer = currentPlayer === 'X' ? 'O' : 'X';
+  updateStatus();
+  updateTurnIndicator();
+}
+
+function addRipple(i) {
+  const cells = document.querySelectorAll('.cell');
+  const cell = cells[i];
+  const rip = document.createElement('div');
+  rip.className = `ripple ${currentPlayer === 'X' ? 'x-ripple' : 'o-ripple'}`;
+  const size = cell.offsetWidth;
+  rip.style.cssText = `width:${size}px;height:${size}px;left:0;top:0;`;
+  cell.appendChild(rip);
+  setTimeout(() => rip.remove(), 600);
+}
+
+function checkWinner() {
+  for (const combo of winCombos) {
+    const [a,b,c] = combo;
+    if (board[a] && board[a] === board[b] && board[a] === board[c])
+      return { winner: board[a], combo };
+  }
+  return null;
+}
+
+function highlightWin(combo, player) {
+  const cells = document.querySelectorAll('.cell');
+  combo.forEach(i => cells[i].classList.add('winning'));
+  spawnParticles(player);
+}
+
+function updateStatus(state) {
+  const el = document.getElementById('status');
+  if (state === 'thinking') {
+    el.innerHTML = `<span class="o-color">ИИ думает...</span>`;
+    return;
+  }
+  const color = currentPlayer === 'X' ? 'x-color' : 'o-color';
+  const indicator = currentPlayer === 'X' ? 'x-indicator' : 'o-indicator';
+  const label = mode === 'ai' && currentPlayer === 'O' ? 'ИИ' : `Игрок ${currentPlayer}`;
+  el.innerHTML = `<span class="turn-indicator ${indicator}"></span><span class="${color}">Ход: ${label}</span>`;
+}
+
+function updateTurnIndicator() {
+  document.getElementById('scoreX').classList.toggle('active-turn', currentPlayer === 'X');
+  document.getElementById('scoreO').classList.toggle('active-turn', currentPlayer === 'O');
+}
+
+function updateScoreDisplay(bumped) {
+  document.getElementById('numX').textContent = scores.X;
+  document.getElementById('numO').textContent = scores.O;
+  document.getElementById('numDraw').textContent = scores.Draw;
+  if (bumped) {
+    const el = document.getElementById(bumped === 'Draw' ? 'numDraw' : 'num' + bumped);
+    el.classList.remove('bump');
+    void el.offsetWidth;
+    el.classList.add('bump');
+  }
+}
+
+function showResult(type, player) {
+  const overlay = document.getElementById('overlay');
+  const icon = document.getElementById('resultIcon');
+  const title = document.getElementById('resultTitle');
+  const sub = document.getElementById('resultSub');
+
+  if (type === 'draw') {
+    icon.textContent = '🤝';
+    title.textContent = 'НИЧЬЯ!';
+    title.style.color = '#6b7fff';
+    sub.textContent = 'Никто не победил';
+  } else {
+    const isAI = mode === 'ai' && player === 'O';
+    icon.textContent = player === 'X' ? '👑' : (isAI ? '🤖' : '🎉');
+    title.textContent = 'ПОБЕДА!';
+    title.style.color = player === 'X' ? '#4af0c8' : '#d47aff';
+    sub.textContent = isAI ? 'ИИ победил!' : `Игрок ${player} победил!`;
+  }
+  overlay.classList.add('visible');
+}
+
+function closeOverlay() {
+  newGame();
+}
+
+function spawnParticles(player) {
+  const colors = player === 'X'
+    ? ['#4af0c8','#2de0b0','#1ac9a0']
+    : ['#d47aff','#bf5de0','#a840c0'];
+  const layer = document.getElementById('particles');
+  const cx = window.innerWidth / 2;
+  const cy = window.innerHeight / 2;
+
+  for (let i = 0; i < 28; i++) {
+    const p = document.createElement('div');
+    p.className = 'particle';
+    const angle = Math.random() * Math.PI * 2;
+    const dist = 80 + Math.random() * 160;
+    const tx = Math.cos(angle) * dist;
+    const ty = Math.sin(angle) * dist;
+    const dur = 0.6 + Math.random() * 0.8;
+    p.style.cssText = `left:${cx}px;top:${cy}px;background:${colors[Math.floor(Math.random()*colors.length)]};--tx:${tx}px;--ty:${ty}px;--dur:${dur}s;animation-delay:${Math.random()*0.2}s;width:${Math.random()*6+3}px;height:${Math.random()*6+3}px;`;
+    layer.appendChild(p);
+    setTimeout(() => p.remove(), dur * 1000 + 300);
+  }
+}
+
+// AI Logic
+function getAIMove() {
+  const empty = board.map((v,i) => v ? null : i).filter(v => v !== null);
+  if (!empty.length) return -1;
+
+  if (difficulty === 'easy') {
+    if (Math.random() < 0.8) return empty[Math.floor(Math.random() * empty.length)];
+  }
+  if (difficulty === 'medium') {
+    // Block or win
+    const block = findBestMove('O') || findBestMove('X');
+    if (block !== null && Math.random() < 0.7) return block;
+    return empty[Math.floor(Math.random() * empty.length)];
+  }
+  // Hard: minimax
+  return minimaxMove();
+}
+
+function findBestMove(player) {
+  for (const combo of winCombos) {
+    const [a,b,c] = combo;
+    const vals = [board[a], board[b], board[c]];
+    const cnt = vals.filter(v => v === player).length;
+    const empIdx = [a,b,c][vals.indexOf(null)];
+    if (cnt === 2 && vals.includes(null)) return empIdx;
+  }
+  return null;
+}
+
+function minimaxMove() {
+  let best = -Infinity, move = -1;
+  board.forEach((v, i) => {
+    if (!v) {
+      board[i] = 'O';
+      const score = minimax(board, 0, false);
+      board[i] = null;
+      if (score > best) { best = score; move = i; }
+    }
+  });
+  return move;
+}
+
+function minimax(b, depth, isMax) {
+  const w = checkWinnerOnBoard(b);
+  if (w === 'O') return 10 - depth;
+  if (w === 'X') return depth - 10;
+  if (b.every(c => c)) return 0;
+  if (isMax) {
+    let best = -Infinity;
+    b.forEach((v, i) => { if (!v) { b[i] = 'O'; best = Math.max(best, minimax(b, depth+1, false)); b[i] = null; } });
+    return best;
+  } else {
+    let best = Infinity;
+    b.forEach((v, i) => { if (!v) { b[i] = 'X'; best = Math.min(best, minimax(b, depth+1, true)); b[i] = null; } });
+    return best;
+  }
+}
+
+function checkWinnerOnBoard(b) {
+  for (const [a,bb,c] of winCombos) if (b[a] && b[a] === b[bb] && b[a] === b[c]) return b[a];
+  return null;
+}
+
+renderBoard();
+updateScoreDisplay();
+</script>
+</body>
+</html>
